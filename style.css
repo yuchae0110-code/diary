@@ -12,6 +12,7 @@
   --mark: #E5DBC3; --danger: #a5524f; --sun: #b0645c; --sat: #4f6f91;
   --c-emotion: #bf8578; --c-person: #6a88a6; --c-place: #6a957f;
   --c-food: #bf9d5f; --c-hobby: #93849f; --c-etc: #a2a5a0;
+  --seq-lo: #e2e8ee; --seq-hi: #37506A; --edge: #a8b6c5;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -22,6 +23,7 @@
   --mark: #5c5440; --danger: #dc8f87; --sun: #d98e84; --sat: #8fadcc;
   --c-emotion: #d4a196; --c-person: #93abc4; --c-place: #93b8a3;
   --c-food: #d4b984; --c-hobby: #b1a4bc; --c-etc: #8e918b;
+  --seq-lo: #202831; --seq-hi: #acb6bc; --edge: #283645;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -168,3 +170,41 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1
   z-index: 30; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px;
   max-width: calc(100% - 32px); font-size: 14px; text-align: center;
 }
+
+/* ---- 키워드·요약·설정 (8단계) ---- */
+#view-keywords .chips, #view-keywords .seg { margin-bottom: 8px; }
+.chips.cats button { font-size: 14px; padding: 5px 11px; }
+.chips .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); margin-right: 5px; vertical-align: middle; }
+.chips button.on .dot { box-shadow: 0 0 0 1.5px var(--on-accent); }
+.kw-map { display: block; width: 100%; height: auto; max-height: 72vh; background: var(--field); border-radius: 12px; margin-top: 4px; }
+.kw-map text { pointer-events: none; font-family: inherit; }
+.bubble { cursor: pointer; }
+.map-legend { font-size: 12px; margin: 6px 2px 0; }
+.rank { list-style: none; margin: 4px 0 0; padding: 0; }
+.rank-row { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 9px 4px; border-bottom: 1px solid var(--border-soft); text-align: left; }
+.rank-row.on { background: var(--selected); border-radius: 8px; }
+.rank-n { width: 22px; color: var(--muted); font-size: 13px; text-align: right; }
+.rank-row .kw { flex: 0 0 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-bar { flex: 1; height: 8px; background: var(--panel); border-radius: 4px; overflow: hidden; }
+.rank-bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.rank-c { width: 28px; text-align: right; color: var(--ink2); font-size: 14px; }
+#kw-detail { margin-top: 16px; scroll-margin-top: 64px; }
+.detail-title { font-size: 18px; margin: 0 0 8px; font-weight: normal; }
+.detail-title small { font-size: 13px; }
+.chips.related { align-items: center; margin-bottom: 10px; }
+.chips.related > span { font-size: 13px; margin-right: 2px; }
+.hint { text-align: center; padding: 12px 0; }
+
+#sum-kind { margin-bottom: 4px; }
+.sum-title { font-size: 16px; }
+.stats { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--ink2); font-size: 14px; margin: 2px 0 10px; }
+.sum-ai p { margin: 6px 0; line-height: 1.65; }
+.sum-ai ul { margin: 4px 0 8px; padding-left: 20px; }
+.sum-status { font-size: 13px; margin-top: 0; }
+.sum-headline { font-size: 18px; color: var(--ink); margin: 4px 0; }
+.sum-ai .btn, .analysis .btn { margin-top: 10px; }
+.tops { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--ink2); }
+
+.set-h { color: var(--heading); font-size: 16px; margin: 8px 0 0; }
+.set-p { font-size: 13px; margin: 0; }
+.tabbar button { font-size: 15px; }

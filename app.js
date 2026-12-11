@@ -1,4 +1,4 @@
-/* Diary_YC 휴대폰 웹앱 (7단계): 로그인, 달력·목록, 쓰기·고치기·지우기, 검색.
+/* Diary_YC 휴대폰 웹앱: 로그인, 달력·목록, 쓰기·고치기·지우기, 검색 (7단계) / 키워드·요약·Claude는 insights.js, claude.js (8단계).
  * 인터넷 저장소(Supabase)에 PC 프로그램과 같은 형식으로 저장한다 (diary_yc/sync.py 참고).
  * 휴대폰에서 저장한 기록은 analysis_status를 ''로 두어, PC가 동기화할 때 키워드를 뽑게 한다. */
 "use strict";
@@ -15,6 +15,7 @@ const THEME_KEY = "diary_yc_theme";
 const $ = (id) => document.getElementById(id);
 const state = {
   entries: [],          // 서버의 지우지 않은 기록 전부
+  summaries: [],        // 서버의 Claude 요약 전부
   month: null,          // 보고 있는 달 (Date, 1일)
   selected: todayStr(), // 선택한 날짜 YYYY-MM-DD
   scope: "day",
@@ -144,7 +145,7 @@ function logout(msg = "") {
 
 async function reload(quiet = false) {
   try {
-    state.entries = await fetchEntries();
+    [state.entries, state.summaries] = await Promise.all([fetchEntries(), http("/rest/v1/summaries?select=*")]);
     render();
     if (!quiet) toast("최신 기록을 불러왔어요.");
   } catch (err) { handleError(err); }
@@ -152,10 +153,13 @@ async function reload(quiet = false) {
 
 function setView(view) {
   state.view = view;
-  $("view-records").hidden = view !== "records";
-  $("view-search").hidden = view !== "search";
+  for (const v of ["records", "search", "keywords", "summary"]) $("view-" + v).hidden = view !== v;
+  $("btn-new").hidden = view === "keywords" || view === "summary";
   document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
+  window.scrollTo(0, 0);
   if (view === "search") { renderSearch(); $("search-input").focus(); }
+  if (view === "keywords") renderKeywords();
+  if (view === "summary") renderSummary();
 }
 
 // ------------------------------------------------------------ 기록 화면
@@ -163,6 +167,8 @@ function render() {
   renderCalendar();
   renderList();
   if (state.view === "search") renderSearch();
+  if (state.view === "keywords") renderKeywords();
+  if (state.view === "summary") renderSummary();
 }
 
 function renderCalendar() {
@@ -286,10 +292,16 @@ function setRating(n) {
 
 function renderAnalysis(e) {
   const box = $("ed-analysis");
-  if (!e) { box.innerHTML = "저장하면 PC 프로그램이 다음에 동기화할 때 키워드를 뽑아요."; return; }
+  const hasKey = !!claudeKey(), who = hasKey ? "저장하면 Claude가 바로" : "저장하면 PC 프로그램이 다음에 동기화할 때";
+  if (!e) { box.innerHTML = `${who} 키워드를 뽑아요.`; return; }
   const kws = e.keywords || [];
+  const btn = hasKey && e.analysis_status !== "ai" && !analyzing.has(e.id) ? `<button class="btn" id="ed-analyze">Claude로 분석하기</button>` : "";
+  if (analyzing.has(e.id)) {
+    box.innerHTML = `<h3>자동 분류</h3>${kwHtml(e, 20)}<p class="muted">⏳ Claude가 키워드를 분류하는 중…</p>`;
+    return;
+  }
   if (!kws.length || e.analysis_status === "") {
-    box.innerHTML = `<h3>자동 분류</h3>${kws.length ? kwHtml(e, 20) : ""}<p class="muted">PC 프로그램이 다음에 동기화할 때 ${kws.length ? "다시 " : ""}분류해요.</p>`;
+    box.innerHTML = `<h3>자동 분류</h3>${kws.length ? kwHtml(e, 20) : ""}<p class="muted">${hasKey ? "아직 분류 전이에요." : `PC 프로그램이 다음에 동기화할 때 ${kws.length ? "다시 " : ""}분류해요.`}</p>${btn}`;
     return;
   }
   const by = {};
@@ -299,7 +311,32 @@ function renderAnalysis(e) {
   const themes = (e.themes || []).length && e.analysis_status === "ai"
     ? `<ol class="themes">${e.themes.map(([t, ks]) => `<li><b>${esc(t)}</b> — ${ks.map(esc).join(", ")}</li>`).join("")}</ol>` : "";
   const summary = e.ai_summary && e.analysis_status === "ai" ? `<p class="summary">한 줄 요약: ${esc(e.ai_summary)}</p>` : "";
-  box.innerHTML = `<h3>자동 분류${e.analysis_status === "ai" ? " (Claude)" : ""}</h3><div class="kws">${rows}</div>${themes}${summary}`;
+  box.innerHTML = `<h3>자동 분류${e.analysis_status === "ai" ? " (Claude)" : ""}</h3><div class="kws">${rows}</div>${themes}${summary}${btn}`;
+}
+
+/** 저장된 기록을 Claude로 분석해 키워드만 덧붙인다 (그사이 고쳤거나 지웠으면 결과를 버림) */
+const analyzing = new Set();
+async function analyzeEntry(e) {
+  if (!claudeKey() || analyzing.has(e.id)) return;
+  analyzing.add(e.id);
+  const refreshOpen = () => { if (state.editing && state.editing.id === e.id) renderAnalysis(state.editing); };
+  refreshOpen();
+  try {
+    const r = await claudeAnalyze(e);
+    const cur = state.entries.find((x) => x.id === e.id);
+    if (!cur || cur.updated_at !== e.updated_at) return;
+    const saved = await upsertEntry({ id: e.id, keywords: r.keywords, themes: r.themes, ai_summary: r.summary,
+                                      analysis_status: "ai", analysis_note: "", analyzed_at: nowLocal() });
+    state.entries = state.entries.map((x) => (x.id === saved.id ? saved : x));
+    if (state.editing && state.editing.id === saved.id) state.editing = saved;
+    render();
+    toast("Claude가 분류를 마쳤어요.");
+  } catch (err) {
+    if (err instanceof ClaudeError) toast(`Claude 분석 실패: ${err.message}`, 5000); else handleError(err);
+  } finally {
+    analyzing.delete(e.id);
+    refreshOpen();
+  }
 }
 
 function openEditor(entry = null) {
@@ -365,7 +402,8 @@ async function saveEditor() {
     state.edSnapshot = editorValues();
     requestClose();
     render();
-    toast("저장했어요.");
+    toast(claudeKey() ? "저장했어요. Claude가 키워드를 뽑는 중이에요." : "저장했어요.");
+    analyzeEntry(saved);
   } catch (err) { handleError(err); } finally { btn.disabled = false; }
 }
 
@@ -382,6 +420,25 @@ async function deleteEditor() {
     render();
     toast("지웠어요.");
   } catch (err) { handleError(err); }
+}
+
+// ------------------------------------------------------------ 설정
+function openSettings() {
+  $("st-key").value = claudeKey();
+  $("st-model").innerHTML = CLAUDE_MODELS.map(([id, name]) => `<option value="${id}">${name}</option>`).join("");
+  $("st-model").value = claudeModel();
+  $("settings").hidden = false;
+  history.pushState({ sheet: true }, "");
+}
+function closeSettings() { if (!$("settings").hidden) { $("settings").hidden = true; return true; } return false; }
+function saveSettings() {
+  const key = $("st-key").value.trim();
+  if (key && !key.startsWith("sk-ant-")) { toast("Claude API 키는 sk-ant-로 시작해요. 다시 확인해 주세요."); return; }
+  store(CLAUDE_KEY, key || null);
+  store(CLAUDE_MODEL, $("st-model").value);
+  history.back();
+  toast(key ? "저장했어요. 이제 휴대폰에서도 Claude가 분석해요." : "저장했어요.");
+  render();
 }
 
 // ------------------------------------------------------------ 테마
@@ -409,7 +466,17 @@ function bind() {
   });
 
   $("btn-refresh").onclick = () => reload();
-  $("btn-logout").onclick = () => { if (confirm("로그아웃할까요? 기록은 인터넷 저장소에 그대로 있어요.")) logout(); };
+  $("btn-settings").onclick = openSettings;
+  $("st-close").onclick = () => history.back();
+  $("st-save").onclick = saveSettings;
+  $("st-clear-key").onclick = () => {
+    if (!confirm("이 휴대폰에 저장된 Claude API 키를 지울까요?")) return;
+    store(CLAUDE_KEY, null); $("st-key").value = ""; toast("키를 지웠어요."); render();
+  };
+  $("st-logout").onclick = () => {
+    if (!confirm("로그아웃할까요? 기록은 인터넷 저장소에 그대로 있어요.")) return;
+    $("settings").hidden = true; logout();
+  };
   $("btn-theme").onclick = () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     store(THEME_KEY, next); applyTheme(next);
@@ -435,12 +502,10 @@ function bind() {
     document.querySelectorAll("#view-records .seg button").forEach((x) => x.classList.toggle("on", x === b));
     renderList();
   });
-  for (const list of [$("entry-list"), $("search-list")]) {
-    list.addEventListener("click", (ev) => {
-      const b = ev.target.closest(".entry");
-      if (b) openEditor(state.entries.find((e) => e.id === b.dataset.id));
-    });
-  }
+  $("app").addEventListener("click", (ev) => { // 어느 화면의 기록 카드든 누르면 열기
+    const b = ev.target.closest(".entry");
+    if (b) openEditor(state.entries.find((e) => e.id === b.dataset.id));
+  });
   document.querySelectorAll(".tabbar button").forEach((b) => b.onclick = () => setView(b.dataset.view));
   $("search-input").addEventListener("input", renderSearch);
   document.querySelectorAll("#search-kind button").forEach((b) => b.onclick = () => {
@@ -457,12 +522,15 @@ function bind() {
   $("ed-close").onclick = requestClose;
   $("ed-save").onclick = saveEditor;
   $("ed-delete").onclick = deleteEditor;
+  $("ed-analysis").addEventListener("click", (ev) => { if (ev.target.id === "ed-analyze" && state.editing) analyzeEntry(state.editing); });
+  bindInsights();
   window.addEventListener("popstate", () => {
+    if (closeSettings()) return;
     if (!$("editor").hidden && !closeEditor()) history.pushState({ editor: true }, ""); // 취소하면 다시 열린 상태로
   });
   // 다른 앱에 갔다 오면(PC에서 썼을 수도 있으니) 새로 불러온다
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && session && $("editor").hidden) reload(true);
+    if (document.visibilityState === "visible" && session && $("editor").hidden && $("settings").hidden) reload(true);
   });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(load(THEME_KEY)));
 }
@@ -477,5 +545,3 @@ function start() {
   showApp();
   reload(true);
 }
-
-start();

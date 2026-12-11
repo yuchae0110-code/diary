@@ -35,7 +35,7 @@
     <div class="top-actions">
       <button class="icon-btn" id="btn-refresh" aria-label="새로 고침" title="새로 고침">⟳</button>
       <button class="icon-btn" id="btn-theme" aria-label="라이트/다크 모드 바꾸기" title="라이트/다크 모드">◐</button>
-      <button class="icon-btn small" id="btn-logout" title="로그아웃">로그아웃</button>
+      <button class="icon-btn small" id="btn-settings">설정</button>
     </div>
   </header>
 
@@ -66,11 +66,43 @@
     <ul class="entry-list" id="search-list"></ul>
   </main>
 
+  <main id="view-keywords" class="view" hidden>
+    <div class="chips" id="kw-period">
+      <button data-p="month">이번 달</button><button data-p="3m">최근 3개월</button><button data-p="year">올해</button><button data-p="all" class="on">전체</button>
+    </div>
+    <div class="chips" id="kw-kind">
+      <button data-k="" class="on">전체</button><button data-k="diary">일기</button><button data-k="taste">취향 메모</button>
+    </div>
+    <div class="chips cats" id="kw-cat"></div>
+    <div class="seg" id="kw-view" role="tablist" aria-label="보기">
+      <button role="tab" data-v="map" class="on">분포도</button><button role="tab" data-v="rank">순위</button>
+    </div>
+    <div id="kw-map"></div>
+    <ol id="kw-rank" class="rank" hidden></ol>
+    <section id="kw-detail"></section>
+  </main>
+
+  <main id="view-summary" class="view" hidden>
+    <div class="seg" id="sum-kind" role="tablist" aria-label="요약 기간">
+      <button role="tab" data-k="day">일</button><button role="tab" data-k="week" class="on">주</button><button role="tab" data-k="month">월</button>
+    </div>
+    <div class="month-nav">
+      <button class="icon-btn" id="sum-prev" aria-label="이전 기간">◀</button>
+      <button class="month-title sum-title" id="sum-title" aria-label="지금으로 가기"></button>
+      <button class="icon-btn" id="sum-next" aria-label="다음 기간">▶</button>
+    </div>
+    <div class="stats" id="sum-stats"></div>
+    <section class="analysis sum-ai" id="sum-ai"></section>
+    <section id="sum-details"></section>
+  </main>
+
   <button class="fab" id="btn-new" aria-label="새로 쓰기">＋ 새로 쓰기</button>
 
   <nav class="tabbar" aria-label="화면">
     <button data-view="records" class="on">기록</button>
     <button data-view="search">검색</button>
+    <button data-view="keywords">키워드</button>
+    <button data-view="summary">요약</button>
   </nav>
 </section>
 
@@ -101,9 +133,32 @@
   </div>
 </section>
 
+<!-- 설정 -->
+<section id="settings" class="sheet" hidden aria-modal="true" role="dialog" aria-labelledby="settings-title">
+  <header class="sheet-bar">
+    <button class="text-btn" id="st-close">닫기</button>
+    <h2 id="settings-title">설정</h2>
+    <button class="text-btn strong" id="st-save">저장</button>
+  </header>
+  <div class="sheet-body">
+    <h3 class="set-h">Claude 분석·요약</h3>
+    <p class="muted set-p">키를 넣으면 휴대폰에서 저장할 때 바로 키워드를 뽑고, 요약 탭에서 Claude 요약을 만들 수 있어요.
+      키가 없으면 PC 프로그램이 다음 동기화 때 대신 분류해요.</p>
+    <label class="field">Claude API 키<input type="password" id="st-key" autocomplete="off" placeholder="sk-ant-로 시작하는 키"></label>
+    <label class="field">모델<select id="st-model"></select></label>
+    <p class="muted set-p">키는 <b>이 휴대폰 안에만</b> 저장되고, 인터넷 저장소에는 올라가지 않아요. 사용한 만큼 Claude 계정에서 요금이 나가요.</p>
+    <button class="btn" id="st-clear-key">이 휴대폰에서 키 지우기</button>
+    <h3 class="set-h">계정</h3>
+    <button class="btn danger" id="st-logout">로그아웃</button>
+  </div>
+</section>
+
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="config.js"></script>
 <script src="app.js"></script>
+<script src="claude.js"></script>
+<script src="insights.js"></script>
+<script>start();</script>
 </body>
 </html>
