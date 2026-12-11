@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diary_YC</title>
+<meta name="theme-color" content="#37506A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Diary_YC">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- 로그인 -->
+<section id="login" class="screen" hidden>
+  <form id="login-form" class="login-card" autocomplete="on">
+    <img src="icon-192.png" alt="" class="login-logo" width="72" height="72">
+    <h1>Diary_YC</h1>
+    <p class="muted">PC 프로그램과 같은 이메일·비밀번호로 로그인해요.</p>
+    <label>이메일<input type="email" name="email" id="login-email" autocomplete="username" required></label>
+    <label>비밀번호<input type="password" name="password" id="login-pw" autocomplete="current-password" required></label>
+    <button type="submit" class="btn primary" id="login-btn">로그인</button>
+    <p id="login-msg" class="error" role="alert"></p>
+  </form>
+</section>
+
+<!-- 앱 -->
+<section id="app" class="screen" hidden>
+  <header class="topbar">
+    <h1 class="brand">Diary_YC</h1>
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-refresh" aria-label="새로 고침" title="새로 고침">⟳</button>
+      <button class="icon-btn" id="btn-theme" aria-label="라이트/다크 모드 바꾸기" title="라이트/다크 모드">◐</button>
+      <button class="icon-btn" id="btn-logout" aria-label="로그아웃" title="로그아웃">⎋</button>
+    </div>
+  </header>
+
+  <main id="view-records" class="view">
+    <div class="month-nav">
+      <button class="icon-btn" id="prev-month" aria-label="이전 달">◀</button>
+      <button class="month-title" id="month-title" aria-label="오늘로 가기"></button>
+      <button class="icon-btn" id="next-month" aria-label="다음 달">▶</button>
+    </div>
+    <div class="calendar" id="calendar" role="grid" aria-label="달력"></div>
+    <div class="seg" role="tablist" aria-label="목록 범위">
+      <button role="tab" data-scope="day" class="on">선택한 날</button>
+      <button role="tab" data-scope="month">이 달 전체</button>
+    </div>
+    <h2 class="list-title" id="list-title"></h2>
+    <ul class="entry-list" id="entry-list"></ul>
+    <p class="empty muted" id="list-empty" hidden></p>
+  </main>
+
+  <main id="view-search" class="view" hidden>
+    <input type="search" id="search-input" class="search-input" placeholder="단어로 찾기 (띄어 쓰면 모두 들어간 기록)" aria-label="검색어">
+    <div class="chips" id="search-kind">
+      <button data-kind="" class="on">전체</button>
+      <button data-kind="diary">일기</button>
+      <button data-kind="taste">취향 메모</button>
+    </div>
+    <p class="list-title" id="search-count"></p>
+    <ul class="entry-list" id="search-list"></ul>
+  </main>
+
+  <button class="fab" id="btn-new" aria-label="새로 쓰기">＋ 새로 쓰기</button>
+
+  <nav class="tabbar" aria-label="화면">
+    <button data-view="records" class="on">기록</button>
+    <button data-view="search">검색</button>
+  </nav>
+</section>
+
+<!-- 쓰기·고치기 -->
+<section id="editor" class="sheet" hidden aria-modal="true" role="dialog" aria-labelledby="editor-title">
+  <header class="sheet-bar">
+    <button class="text-btn" id="ed-close">닫기</button>
+    <h2 id="editor-title">새 기록</h2>
+    <button class="text-btn strong" id="ed-save">저장</button>
+  </header>
+  <div class="sheet-body">
+    <label class="field">날짜<input type="date" id="ed-date" required></label>
+    <div class="seg" id="ed-kind" role="radiogroup" aria-label="종류">
+      <button role="radio" data-kind="diary" class="on">일기</button>
+      <button role="radio" data-kind="taste">취향 메모</button>
+    </div>
+    <div id="ed-taste" class="taste-row" hidden>
+      <label class="field">분류<select id="ed-taste-cat"></select></label>
+      <div class="field">좋아하는 정도
+        <div class="stars" id="ed-stars" role="radiogroup" aria-label="별점"></div>
+      </div>
+    </div>
+    <label class="field">제목<input type="text" id="ed-title" placeholder="오늘 하루를 한 줄로 (비워둬도 괜찮아요)"></label>
+    <label class="field">내용<textarea id="ed-body" rows="10" placeholder="오늘 있었던 일, 기분, 만난 사람, 간 곳."></textarea></label>
+    <label class="field">태그<input type="text" id="ed-tags" placeholder="#카페 #친구 처럼 직접 붙여도 돼요 (선택)"></label>
+    <div class="analysis" id="ed-analysis"></div>
+    <button class="btn danger" id="ed-delete" hidden>이 기록 지우기</button>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
